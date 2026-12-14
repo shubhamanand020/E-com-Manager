@@ -1,0 +1,88 @@
+{
+  "missing_required_columns": [],
+  "duplicate_rows": 0,
+  "missing_values": {
+    "Row_No": 0,
+    "Block_No": 0,
+    "Block_Marker": 73026,
+    "Date": 0,
+    "Store_ID": 0,
+    "Region": 0,
+    "Product_ID": 0,
+    "Category": 0,
+    "Season": 0,
+    "Weather": 0,
+    "Inventory_Level": 0,
+    "Units_Sold": 0,
+    "Units_Ordered": 0,
+    "Demand_Forecast_Source": 0,
+    "Price": 0,
+    "Discount_Pct": 0,
+    "Holiday_Promo_Flag": 0,
+    "Competitor_Price": 0,
+    "Price_vs_Competitor_Pct": 0,
+    "Avg_Daily_Sales_7d": 0,
+    "Days_of_Cover": 0,
+    "Stock_Status": 0,
+    "Unit_Cost_Assumed": 0,
+    "Net_Price": 0,
+    "Margin_Pct": 0,
+    "Target_Segment": 0,
+    "Segment_Affinity": 0,
+    "Segment_Discount_Elasticity": 0,
+    "Est_Uplift_Pct": 0,
+    "Projected_Daily_Demand": 0,
+    "Projected_Cover_Days": 0,
+    "Est_Profit_Projected": 0,
+    "Risk_Flag": 0
+  },
+  "numeric_issues": {
+    "negative_units_sold": 0,
+    "negative_inventory": 0,
+    "negative_price": 0,
+    "discount_out_of_range": 0,
+    "negative_cost": 0
+  },
+  "net_price_discrepancies": 0,
+  "shape": [
+    73100,
+    33
+  ],
+  "date_range": [
+    "2022-01-01 00:00:00",
+    "2024-01-01 00:00:00"
+  ],
+  "unique_counts": {
+    "customers": 0,
+    "products": 20,
+    "stores": 5,
+    "orders": 0,
+    "target_segments": 5
+  },
+  "distributions": {
+    "regions": {
+      "North": 29240,
+      "South": 14620,
+      "East": 14620,
+      "West": 14620
+    },
+    "categories": {
+      "Groceries": 14620,
+      "Clothing": 14620,
+      "Electronics": 14620,
+      "Furniture": 14620,
+      "Toys": 14620
+    },
+    "target_segments": {
+      "Loyal High-Value": 25307,
+      "Bargain Hunters": 23574,
+      "New Customers": 10026,
+      "Occasional Shoppers": 8978,
+      "Lapsed / At-Risk": 5215
+    }
+  },
+  "provenance": "Unverified. No provenance metadata was supplied.",
+  "association_mining": "Disabled: the data is store-product-date inventory/sales records; no customer order or basket identifiers are present.",
+  "customer_segmentation": "Product/segment behavioral profiles only. True customer segmentation is unavailable because Customer_ID and customer purchase history are absent.",
+  "inventory_semantics": "Inventory_Level is a repeated daily snapshot; semantics beyond a snapshot are not established."
+}

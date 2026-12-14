@@ -1,0 +1,43 @@
+{
+  "training_date": "2026-12-14T13:51:38.174433",
+  "validation_period": [
+    "2022-01-01 00:00:00",
+    "2023-12-02 00:00:00"
+  ],
+  "test_period": [
+    "2023-12-03 00:00:00",
+    "2024-01-01 00:00:00"
+  ],
+  "chronological_split": true,
+  "models": {
+    "RandomForest": {
+      "MAE": 68.05122559172158,
+      "RMSE": 86.8678885096071,
+      "R2": 0.3256732215096827,
+      "WAPE": 0.5018304912151496,
+      "sMAPE": 0.5807256470424532
+    },
+    "Naive": {
+      "MAE": 118.09866666666667,
+      "RMSE": 150.2858409831079,
+      "R2": -1.01831063108828,
+      "WAPE": 0.8708955847578033,
+      "sMAPE": 0.9294337705603275
+    },
+    "SeasonalNaive7": {
+      "MAE": 117.66066666666667,
+      "RMSE": 150.4230257196905,
+      "R2": -1.0219970433630743,
+      "WAPE": 0.8676656391801739,
+      "sMAPE": 0.9324588739148397
+    }
+  },
+  "selected_model": "RandomForest",
+  "selection_basis": "Lowest MAE among evaluated models; all training and test sets are chronological.",
+  "limitations": [
+    "No actual campaign response or controlled experiment data is available.",
+    "Promotion uplift and ROI are not validated.",
+    "No uncertainty intervals are available for the RandomForest model.",
+    "Existing source forecast/uplift fields were not used in model training."
+  ]
+}

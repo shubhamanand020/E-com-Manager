@@ -1,0 +1,28 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local secrets and databases
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+
+# Local data and generated artifacts
+unified_retail_dataset.csv
+data/raw/
+data/extracted/
+data/processed/
+data/synthetic/
+models/
+
+# Editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
