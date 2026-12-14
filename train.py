@@ -3,14 +3,17 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
-from sklearn.cluster import KMeans
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.preprocessing import StandardScaler
 
 from src.config import RAW_DIR, PROCESSED_DIR, MODEL_DIR, REPORT_DIR
 from src.data.preprocessing import preprocess
 from src.data.validation import validate_retail_data
 from src.models.demand_forecasting import prepare_series, metrics
+from src.models.customer_intelligence import (
+    generate_synthetic_transactions,
+    fit_customer_segments,
+)
+from src.models.inventory_intelligence import run_inventory
 from src.engine.promotion_recommender import recommend
 
 
@@ -35,7 +38,7 @@ def main():
         },
         "provenance": "Unverified. No provenance metadata was supplied.",
         "association_mining": "Disabled: the data is store-product-date inventory/sales records; no customer order or basket identifiers are present.",
-        "customer_segmentation": "Product/segment behavioral profiles only. True customer segmentation is unavailable because Customer_ID and customer purchase history are absent.",
+        "customer_segmentation": "Customer Intelligence uses explicitly synthetic demo transactions because Customer_ID and customer transaction history are absent. Results are not actual customer behavior.",
         "inventory_semantics": "Inventory_Level is a repeated daily snapshot; semantics beyond a snapshot are not established.",
     })
     (REPORT_DIR / "dataset_profile.json").write_text(json.dumps(audit, indent=2), encoding="utf-8")
@@ -54,6 +57,7 @@ def main():
         "## Key limitations",
         "- No customer, order, or transaction identifiers are present.",
         "- No timestamped customer purchase history or campaign outcomes are available.",
+        "- Module 1 outputs are generated from synthetic demo transactions and do not describe actual customers.",
         "- Association rules cannot be treated as within-basket relationships.",
         "- Demand forecasting uses chronological historical daily store-product observations.",
         "- `Est_Uplift_Pct`, `Projected_Daily_Demand`, and `Est_Profit_Projected` are existing source fields whose provenance is not supplied; they are not used as targets or predictors.",
@@ -64,23 +68,33 @@ def main():
     clean = preprocess(df)
     clean.to_csv(PROCESSED_DIR / "processed_retail.csv", index=False)
 
-    # Segment profile clustering. Customer-level K-Means is not possible.
-    profile = df.groupby("Target_Segment").agg(
-        avg_units=("Units_Sold", "mean"),
-        avg_inventory=("Inventory_Level", "mean"),
-        avg_discount=("Discount_Pct", "mean"),
-        avg_margin=("Margin_Pct", "mean"),
-        avg_affinity=("Segment_Affinity", "mean"),
-        avg_elasticity=("Segment_Discount_Elasticity", "mean"),
-        count=("Target_Segment", "size"),
-    ).reset_index()
-    features = ["avg_units", "avg_inventory", "avg_discount", "avg_margin", "avg_affinity", "avg_elasticity"]
-    scaler = StandardScaler()
-    X = scaler.fit_transform(profile[features])
-    kmeans = KMeans(n_clusters=min(3, len(profile)), random_state=42, n_init=10)
-    profile["cluster"] = kmeans.fit_predict(X)
-    profile.to_csv(PROCESSED_DIR / "segment_profiles.csv", index=False)
-    joblib.dump({"scaler": scaler, "model": kmeans}, MODEL_DIR / "segment_pipeline.joblib")
+    snapshot = clean["Date"].max() + pd.Timedelta(days=1)
+    demo_transactions, _ = generate_synthetic_transactions(snapshot)
+    customer_profiles, segment_summary, silhouette_scores, segment_model = fit_customer_segments(
+        demo_transactions, snapshot
+    )
+    customer_profiles.to_csv(PROCESSED_DIR / "customer_rfm_demo.csv", index=False)
+    segment_summary["data_label"] = "SYNTHETIC DEMO - NOT REAL CUSTOMER DATA"
+    segment_summary.to_csv(PROCESSED_DIR / "segment_profiles.csv", index=False)
+    joblib.dump(segment_model, MODEL_DIR / "customer_segmentation_demo.joblib")
+    (REPORT_DIR / "customer_segmentation_metrics.json").write_text(
+        json.dumps({
+            "data_label": "SYNTHETIC DEMO - NOT REAL CUSTOMER DATA",
+            "observation_cutoff": str(snapshot.date()),
+            "customer_count": int(len(customer_profiles)),
+            "selected_cluster_count": int(customer_profiles["cluster"].nunique()),
+            "silhouette_scores": silhouette_scores,
+            "limitations": [
+                "Synthetic transactions are generated only to demonstrate the RFM and K-Means workflow.",
+                "Cluster memberships and segment names are not evidence about real customers.",
+                "Replace the demo transaction generator with consented customer transaction data before business use.",
+            ],
+        }, indent=2),
+        encoding="utf-8",
+    )
+
+    inventory_overview = run_inventory(clean, as_of=clean["Date"].max())
+    inventory_overview.to_csv(PROCESSED_DIR / "inventory_overview.csv", index=False)
 
     series = prepare_series(clean)
     feature_columns = ["lag_1", "lag_7", "lag_14", "lag_28", "ma_7", "ma_28",
@@ -168,8 +182,16 @@ def main():
            "- Promotion uplift and causal ROI cannot be validated without campaign response data."]
     (REPORT_DIR / "model_evaluation_report.md").write_text("\n".join(md), encoding="utf-8")
 
-    print(json.dumps({"shape": df.shape, "forecast_metrics": forecast_metrics,
-                      "models": model_comparison, "recommendations": len(recommendations)}, indent=2))
+    print(json.dumps({
+        "shape": df.shape,
+        "customer_demo_count": len(customer_profiles),
+        "customer_selected_clusters": int(customer_profiles["cluster"].nunique()),
+        "customer_silhouette_scores": silhouette_scores,
+        "inventory_product_store_rows": len(inventory_overview),
+        "forecast_metrics": forecast_metrics,
+        "models": model_comparison,
+        "recommendations": len(recommendations),
+    }, indent=2))
 
 
 if __name__ == "__main__":

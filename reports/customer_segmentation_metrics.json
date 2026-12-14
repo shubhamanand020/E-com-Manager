@@ -1,0 +1,19 @@
+{
+  "data_label": "SYNTHETIC DEMO - NOT REAL CUSTOMER DATA",
+  "observation_cutoff": "2024-01-02",
+  "customer_count": 3000,
+  "selected_cluster_count": 3,
+  "silhouette_scores": {
+    "2": 0.5835,
+    "3": 0.6127,
+    "4": 0.5554,
+    "5": 0.5051,
+    "6": 0.478,
+    "7": 0.4705
+  },
+  "limitations": [
+    "Synthetic transactions are generated only to demonstrate the RFM and K-Means workflow.",
+    "Cluster memberships and segment names are not evidence about real customers.",
+    "Replace the demo transaction generator with consented customer transaction data before business use."
+  ]
+}

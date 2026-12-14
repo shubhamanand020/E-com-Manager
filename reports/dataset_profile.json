@@ -83,6 +83,6 @@
   },
   "provenance": "Unverified. No provenance metadata was supplied.",
   "association_mining": "Disabled: the data is store-product-date inventory/sales records; no customer order or basket identifiers are present.",
-  "customer_segmentation": "Product/segment behavioral profiles only. True customer segmentation is unavailable because Customer_ID and customer purchase history are absent.",
+  "customer_segmentation": "Customer Intelligence uses explicitly synthetic demo transactions because Customer_ID and customer transaction history are absent. Results are not actual customer behavior.",
   "inventory_semantics": "Inventory_Level is a repeated daily snapshot; semantics beyond a snapshot are not established."
 }

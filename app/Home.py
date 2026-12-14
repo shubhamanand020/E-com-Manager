@@ -16,6 +16,8 @@ data = pd.read_csv(ROOT / "data/processed/processed_retail.csv")
 data["Date"] = pd.to_datetime(data["Date"])
 recs = pd.read_csv(ROOT / "data/processed/promotion_recommendations.csv")
 segments = pd.read_csv(ROOT / "data/processed/segment_profiles.csv")
+customers = pd.read_csv(ROOT / "data/processed/customer_rfm_demo.csv")
+inventory = pd.read_csv(ROOT / "data/processed/inventory_overview.csv")
 
 page = st.sidebar.radio("Navigate", [
     "Executive Dashboard", "Customer Intelligence", "Inventory Management",
@@ -38,21 +40,35 @@ if page == "Executive Dashboard":
     st.plotly_chart(fig, use_container_width=True)
 
 elif page == "Customer Intelligence":
-    st.subheader("Segment Profile Clusters")
-    st.caption("These are source target-segment profiles, not verified customer segments.")
+    st.subheader("Customer RFM and K-Means (demonstration)")
+    st.warning("SYNTHETIC DEMO DATA — these generated customer profiles do not represent actual customers or observed purchasing behavior.")
+    st.metric("Synthetic demo profiles", f"{len(customers):,}")
     st.dataframe(segments, use_container_width=True)
-    fig = px.scatter(segments, x="avg_units", y="avg_discount", size="count",
-                     color="cluster", hover_name="Target_Segment",
-                     title="Segment profile clustering")
+    fig = px.scatter(
+        segments, x="avg_recency_days", y="avg_frequency", size="customers",
+        color="segment", hover_data=["avg_monetary", "revenue_share"],
+        title="Synthetic RFM cluster profiles",
+    )
     st.plotly_chart(fig, use_container_width=True)
+    selected = st.selectbox("Explore synthetic demo customer", sorted(customers["customer_id"].unique()))
+    st.dataframe(customers[customers["customer_id"] == selected], use_container_width=True)
 
 elif page == "Inventory Management":
-    latest = data.sort_values("Date").groupby(["Store_ID", "Product_ID"], as_index=False).tail(1)
     st.subheader("Latest store-product inventory")
-    risk = st.multiselect("Risk filter", sorted(latest["Stock_Status"].unique()), default=sorted(latest["Stock_Status"].unique()))
-    st.dataframe(latest[latest["Stock_Status"].isin(risk)][[
-        "Store_ID", "Product_ID", "Inventory_Level", "Units_Sold",
-        "Days_of_Cover", "Stock_Status", "Risk_Flag"]], use_container_width=True)
+    st.caption("Lead times are category-level assumptions. Inventory_Level is treated as a snapshot; opening/closing/current semantics are unverified.")
+    risk = st.multiselect(
+        "Inventory status",
+        sorted(inventory["Inventory_Status"].unique()),
+        default=sorted(inventory["Inventory_Status"].unique()),
+    )
+    st.dataframe(
+        inventory[inventory["Inventory_Status"].isin(risk)][[
+            "Store_ID", "Product_ID", "Category", "Current_Stock", "Avg_Daily_Demand",
+            "Weekly_Demand", "Lead_Time_Days", "Safety_Stock", "Reorder_Point",
+            "Stock_Cover_Days", "Reorder_Needed", "Inventory_Status", "Suggested_Action",
+        ]],
+        use_container_width=True,
+    )
 
 elif page == "Demand Forecasting":
     horizon = st.selectbox("Forecast horizon", [1, 7])

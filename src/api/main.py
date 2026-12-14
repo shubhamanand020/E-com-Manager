@@ -17,6 +17,9 @@ app = FastAPI(title="AI Promotion and Inventory Alignment Planner")
 DATA = pd.read_csv(PROCESSED_DIR / "processed_retail.csv")
 DATA["Date"] = pd.to_datetime(DATA["Date"], errors="coerce")
 RECOMMENDATIONS = pd.read_csv(PROCESSED_DIR / "promotion_recommendations.csv")
+CUSTOMERS = pd.read_csv(PROCESSED_DIR / "customer_rfm_demo.csv")
+SEGMENT_PROFILES = pd.read_csv(PROCESSED_DIR / "segment_profiles.csv")
+INVENTORY = pd.read_csv(PROCESSED_DIR / "inventory_overview.csv")
 
 
 class CampaignCreate(BaseModel):
@@ -63,29 +66,36 @@ def summary():
 
 @app.get("/api/customers/segments")
 def segments():
-    path = PROCESSED_DIR / "segment_profiles.csv"
-    return {"profiles": pd.read_csv(path).to_dict("records"),
-            "limit": "These are product-segment profile clusters, not verified customer-level segments."}
+    return {
+        "profiles": SEGMENT_PROFILES.to_dict("records"),
+        "data_label": "SYNTHETIC DEMO - NOT REAL CUSTOMER DATA",
+        "limit": "RFM/K-Means is demonstrated on generated transactions because actual customer transaction history is absent.",
+    }
 
 
 @app.get("/api/customers/{customer_id}")
 def customer(customer_id: str):
-    raise HTTPException(status_code=404, detail="Customer-level history is unavailable because Customer_ID is absent.")
+    profile = CUSTOMERS[CUSTOMERS["customer_id"] == customer_id]
+    if profile.empty:
+        raise HTTPException(status_code=404, detail="Demo customer not found. Customer profiles are synthetic examples only.")
+    return profile.iloc[0].to_dict()
 
 
 @app.get("/api/inventory/overview")
 def inventory():
-    latest = DATA.sort_values("Date").groupby(["Store_ID", "Product_ID"], as_index=False).tail(1)
-    return latest[["Date", "Store_ID", "Product_ID", "Category", "Inventory_Level",
-                    "Units_Sold", "Days_of_Cover", "Stock_Status", "Risk_Flag"]].to_dict("records")
+    return {
+        "products": INVENTORY.to_dict("records"),
+        "assumptions": "Category lead times and safety-stock service factor are planning assumptions; source inventory snapshot semantics are unverified.",
+    }
 
 
 @app.get("/api/inventory/risks")
 def inventory_risks():
-    latest = DATA.sort_values("Date").groupby(["Store_ID", "Product_ID"], as_index=False).tail(1)
-    return latest[latest["Risk_Flag"].str.contains("risk|Overstock", case=False, na=False)][
-        ["Store_ID", "Product_ID", "Inventory_Level", "Days_of_Cover", "Stock_Status", "Risk_Flag"]
-    ].to_dict("records")
+    risky = INVENTORY[INVENTORY["Inventory_Status"].isin(["Stockout risk", "Overstock"])]
+    return {
+        "products": risky.to_dict("records"),
+        "assumptions": "Risk categories use configurable cover thresholds, assumed category lead times, and a 1.65 safety-stock factor.",
+    }
 
 
 @app.get("/api/forecast")

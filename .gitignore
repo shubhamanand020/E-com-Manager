@@ -19,10 +19,14 @@ data/raw/
 data/extracted/
 data/processed/
 data/synthetic/
-models/
+/models/
 
 # Editor and OS files
 .vscode/
 .idea/
 Thumbs.db
 .DS_Store
+
+# Keep only the root README in version control
+*.md
+!/README.md
